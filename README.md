@@ -9,7 +9,7 @@ PoetByte is a modern poetry platform that allows users to discover, share, and p
 
 > **Portfolio:** Featured on [vivekr.vercel.app](https://vivekr.vercel.app/)
 
-![PoetByte Preview](./poetbyte/public/preview.svg)
+![PoetByte Preview](./poetbyte/public/preview.jpg)
 
 ## Features
 
