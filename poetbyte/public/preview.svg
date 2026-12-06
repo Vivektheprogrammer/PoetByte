@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">PoetByte preview</title>
+  <desc id="desc">A warm, literary preview card for the PoetByte poetry platform.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#100b08"/>
+      <stop offset="0.55" stop-color="#24150f"/>
+      <stop offset="1" stop-color="#5a2418"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="20%" r="58%">
+      <stop offset="0" stop-color="#d5a85a" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#d5a85a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#background)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <circle cx="930" cy="120" r="92" fill="#e7bd6e" opacity="0.13"/>
+  <circle cx="930" cy="120" r="66" fill="none" stroke="#e7bd6e" stroke-width="2" opacity="0.48"/>
+  <path d="M810 470 C900 410 1010 420 1110 350" fill="none" stroke="#d5a85a" stroke-width="2" opacity="0.5"/>
+  <path d="M810 486 C900 426 1010 436 1110 366" fill="none" stroke="#d5a85a" stroke-width="1" opacity="0.28"/>
+  <text x="96" y="250" fill="#f7eedb" font-family="Georgia, serif" font-size="92" font-weight="700">PoetByte</text>
+  <text x="102" y="320" fill="#d5a85a" font-family="Georgia, serif" font-size="30" font-style="italic">Poetry &amp; reflections</text>
+  <line x1="102" y1="365" x2="420" y2="365" stroke="#d5a85a" stroke-width="2" opacity="0.8"/>
+  <text x="102" y="420" fill="#f7eedb" opacity="0.78" font-family="Arial, sans-serif" font-size="22">A quiet space for words, wonder, and feeling.</text>
+</svg>
