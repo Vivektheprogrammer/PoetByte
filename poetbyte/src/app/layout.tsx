@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EB_Garamond, Cinzel_Decorative, Playfair_Display } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Providers from "./Providers";
@@ -158,6 +159,7 @@ export default function RootLayout({
             </div>
           </footer>
         </Providers>
+        <Analytics />
       </body>
     </html>
   );
