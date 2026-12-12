@@ -22,12 +22,14 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [alignRight, setAlignRight] = useState<boolean>(false);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const isMutedRef = useRef<boolean>(false);
   const activeRef = useRef<boolean>(active);
   const playAttemptRef = useRef<number>(0);
+  const quickFadeRef = useRef<boolean>(false);
 
   useEffect(() => {
     isMutedRef.current = isMuted;
@@ -36,6 +38,28 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
   useEffect(() => {
     activeRef.current = active;
   }, [active]);
+
+  const getOrCreateAudio = useCallback((src: string) => {
+    let el = audioCacheRef.current.get(src);
+    if (!el) {
+      el = new Audio(src);
+      el.loop = true;
+      el.preload = 'auto';
+      audioCacheRef.current.set(src, el);
+    }
+    return el;
+  }, []);
+
+  const preloadOtherTracks = useCallback(
+    (currentSrc: string) => {
+      for (const track of MUSIC_TRACKS) {
+        if (track.src !== currentSrc) {
+          getOrCreateAudio(track.src);
+        }
+      }
+    },
+    [getOrCreateAudio]
+  );
 
   const clearFade = useCallback(() => {
     if (fadeTimerRef.current) {
@@ -48,8 +72,8 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
     (audio: HTMLAudioElement, target: number, durationMs: number, onComplete?: () => void) => {
       clearFade();
       const startVol = audio.volume;
-      const steps = 18;
-      const stepTime = Math.max(20, Math.floor(durationMs / steps));
+      const steps = 12;
+      const stepTime = Math.max(16, Math.floor(durationMs / steps));
       let currentStep = 0;
 
       fadeTimerRef.current = setInterval(() => {
@@ -69,7 +93,7 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
   const stopAudio = useCallback(() => {
     playAttemptRef.current += 1;
     clearFade();
-    const audio = audioRef.current;
+    const audio = currentAudioRef.current;
     if (audio) {
       audio.pause();
       audio.volume = 0;
@@ -82,39 +106,45 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
     setIsPlaying(false);
   }, [clearFade]);
 
-  const playAudio = useCallback(async () => {
-    const audio = audioRef.current;
-    if (!audio || !activeRef.current || isMutedRef.current) return false;
+  const playAudio = useCallback(
+    async (fastFade = false) => {
+      const audio = currentAudioRef.current;
+      if (!audio || !activeRef.current || isMutedRef.current) return false;
 
-    const attemptId = ++playAttemptRef.current;
+      const attemptId = ++playAttemptRef.current;
 
-    try {
-      audio.volume = 0.01;
-      await audio.play();
+      try {
+        audio.volume = fastFade ? 0.15 : 0.02;
+        await audio.play();
 
-      // Abort if reader closed, muted, or superseded while play() was resolving
-      if (attemptId !== playAttemptRef.current || !activeRef.current || isMutedRef.current) {
-        audio.pause();
-        audio.volume = 0;
+        if (attemptId !== playAttemptRef.current || !activeRef.current || isMutedRef.current) {
+          audio.pause();
+          audio.volume = 0;
+          return false;
+        }
+
+        fadeTo(audio, TARGET_VOLUME, fastFade ? 350 : 1200);
+        setIsPlaying(true);
+        setNeedsInteraction(false);
+
+        // Preload sibling tracks once the active track is playing smoothly
+        preloadOtherTracks(audio.src);
+        return true;
+      } catch {
+        if (attemptId === playAttemptRef.current) {
+          setIsPlaying(false);
+          setNeedsInteraction(true);
+        }
         return false;
       }
-
-      fadeTo(audio, TARGET_VOLUME, 1400);
-      setIsPlaying(true);
-      setNeedsInteraction(false);
-      return true;
-    } catch {
-      if (attemptId === playAttemptRef.current) {
-        setIsPlaying(false);
-        setNeedsInteraction(true);
-      }
-      return false;
-    }
-  }, [fadeTo]);
+    },
+    [fadeTo, preloadOtherTracks]
+  );
 
   // Pick a random track whenever a poem is opened or changed
   useEffect(() => {
     if (!active || MUSIC_TRACKS.length === 0) return;
+    quickFadeRef.current = false;
     setTrackIndex((prev) => getRandomTrackIndex(prev));
   }, [active, poemId]);
 
@@ -155,28 +185,28 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
     const track = MUSIC_TRACKS[trackIndex];
     if (!track) return;
 
-    if (!audioRef.current) {
-      const el = new Audio(track.src);
-      el.loop = true;
-      el.preload = 'auto';
-      audioRef.current = el;
-    } else if (!audioRef.current.src.endsWith(track.src)) {
-      audioRef.current.pause();
-      audioRef.current.src = track.src;
-      audioRef.current.load();
+    // Pause previous cached track if switching
+    if (currentAudioRef.current && !currentAudioRef.current.src.endsWith(track.src)) {
+      currentAudioRef.current.pause();
+      currentAudioRef.current.volume = 0;
     }
+
+    currentAudioRef.current = getOrCreateAudio(track.src);
 
     if (initiallyMuted) {
       stopAudio();
       return;
     }
 
+    const useFastFade = quickFadeRef.current;
+    quickFadeRef.current = false;
+
     let cancelled = false;
     let interactionListenerAttached = false;
 
     const handleFirstInteraction = async () => {
       if (isMutedRef.current || !activeRef.current || cancelled) return;
-      const ok = await playAudio();
+      const ok = await playAudio(useFastFade);
       if (ok && interactionListenerAttached) {
         window.removeEventListener('pointerdown', handleFirstInteraction);
         window.removeEventListener('keydown', handleFirstInteraction);
@@ -184,7 +214,7 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
       }
     };
 
-    playAudio().then((started) => {
+    playAudio(useFastFade).then((started) => {
       if (started || cancelled || !activeRef.current) return;
       interactionListenerAttached = true;
       window.addEventListener('pointerdown', handleFirstInteraction, { passive: true });
@@ -199,32 +229,35 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
       }
       stopAudio();
     };
-  }, [active, trackIndex, playAudio, stopAudio]);
+  }, [active, trackIndex, getOrCreateAudio, playAudio, stopAudio]);
 
-  // Release audio element completely on unmount
+  // Release cached audio elements on unmount
   useEffect(() => {
+    const cache = audioCacheRef.current;
     return () => {
       stopAudio();
-      if (audioRef.current) {
-        audioRef.current.src = '';
-        audioRef.current = null;
-      }
+      cache.forEach((audio) => {
+        audio.pause();
+        audio.src = '';
+      });
+      cache.clear();
+      currentAudioRef.current = null;
     };
   }, [stopAudio]);
 
   // Pause gently when tab is hidden, resume when visible
   useEffect(() => {
     const handleVisibility = () => {
-      const audio = audioRef.current;
+      const audio = currentAudioRef.current;
       if (!audio || !activeRef.current) return;
 
       if (document.visibilityState === 'hidden') {
-        fadeTo(audio, 0, 400, () => {
+        fadeTo(audio, 0, 350, () => {
           audio.pause();
           setIsPlaying(false);
         });
       } else if (!isMutedRef.current) {
-        playAudio();
+        playAudio(true);
       }
     };
 
@@ -238,11 +271,11 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
     isMutedRef.current = nextMuted;
     localStorage.setItem(STORAGE_KEY, String(nextMuted));
 
-    const audio = audioRef.current;
+    const audio = currentAudioRef.current;
     if (!nextMuted) {
-      await playAudio();
+      await playAudio(true);
     } else if (audio) {
-      fadeTo(audio, 0, 400, () => {
+      fadeTo(audio, 0, 300, () => {
         audio.pause();
         setIsPlaying(false);
       });
@@ -250,6 +283,7 @@ export default function AmbientMusicPlayer({ active = true, poemId }: AmbientMus
   };
 
   const selectTrack = (index: number) => {
+    quickFadeRef.current = true;
     setTrackIndex(index);
     setIsMenuOpen(false);
     if (isMuted) {
