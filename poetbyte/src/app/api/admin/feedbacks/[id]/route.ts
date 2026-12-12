@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
+import { requireAdminSession } from '@/lib/auth';
 import Feedback from '@/models/Feedback';
 import mongoose from 'mongoose';
 
@@ -9,6 +10,9 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const { unauthorizedResponse } = await requireAdminSession();
+  if (unauthorizedResponse) return unauthorizedResponse;
+
   const params = 'then' in context.params ? await context.params : context.params;
   try {
     const { id } = params;

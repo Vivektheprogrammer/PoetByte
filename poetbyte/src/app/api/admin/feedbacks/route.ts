@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
+import { requireAdminSession } from '@/lib/auth';
 import Feedback from '@/models/Feedback';
 import mongoose from 'mongoose';
 
 export async function GET(request: NextRequest) {
   try {
+    const { unauthorizedResponse } = await requireAdminSession();
+    if (unauthorizedResponse) return unauthorizedResponse;
+
     const searchParams = request.nextUrl.searchParams;
     const poemId = searchParams.get('poemId');
     

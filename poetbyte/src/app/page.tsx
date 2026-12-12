@@ -3,15 +3,16 @@ import ContentTabs from '@/components/ContentTabs';
 import PoemDeepLink from '@/components/PoemDeepLink';
 import Hero3DScene from '@/components/Hero3DScene';
 import connectToDatabase from '@/lib/mongodb';
-import Poem from '@/models/Poem';
+import PoemModel from '@/models/Poem';
+import type { Poem } from '@/types/poem';
 import { FaBookOpen, FaFeatherPointed } from 'react-icons/fa6';
 
 export const dynamic = 'force-dynamic';
 
-async function getPoems() {
+async function getPoems(): Promise<Poem[]> {
   try {
     await connectToDatabase();
-    const poems = await Poem.find({}).sort({ createdAt: -1 }).lean();
+    const poems = await PoemModel.find({}).sort({ createdAt: -1 }).lean();
     return JSON.parse(JSON.stringify(poems));
   } catch (error) {
     console.error('Error fetching poems:', error);
@@ -36,7 +37,7 @@ export default async function Home() {
           <h3>Anthology Directory</h3>
           <ul>
             {Array.isArray(poems) &&
-              poems.map((poem: any) => (
+              poems.map((poem: Poem) => (
                 <li key={poem._id}>
                   <Link href={`/poems/${poem._id}`}>
                     {poem.title || 'Untitled Passage'} - {poem.author || 'Vivek R'}

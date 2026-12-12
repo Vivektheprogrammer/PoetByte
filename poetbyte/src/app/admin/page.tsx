@@ -85,10 +85,10 @@ export default function AdminDashboard() {
       }
     };
 
-    if (activeTab === 'feedback') {
+    if (status === 'authenticated' && activeTab === 'feedback') {
       fetchFeedbacks();
     }
-  }, [activeTab, selectedPoemId]);
+  }, [status, activeTab, selectedPoemId]);
 
   const handleDeleteFeedback = async (feedbackId: string) => {
     if (!confirm('Are you certain you wish to discard this reader reflection?')) {

@@ -35,11 +35,12 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     : 'A lyrical verse from PoetByte Anthology by Vivek R.';
 
   const authorName = poem.author || 'Vivek R';
+  const displayTitle = poem.title || (poem.type === 'quote' ? 'Quote' : 'Untitled Passage');
 
   return {
-    title: `${poem.title} | PoetByte • ${authorName}`,
+    title: `${displayTitle} | PoetByte • ${authorName}`,
     description: excerpt,
-    keywords: [poem.title, 'PoetByte', authorName, 'poem', 'poetry anthology', poem.category || 'poem'],
+    keywords: [displayTitle, 'PoetByte', authorName, 'poem', 'poetry anthology', poem.type || 'poem'],
     authors: [{ name: authorName, url: 'https://vivekr.vercel.app/' }],
     alternates: {
       canonical: `/poems/${id}`,
@@ -47,13 +48,13 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     openGraph: {
       type: 'article',
       url: `${BASE_URL}/poems/${id}`,
-      title: `${poem.title} • ${authorName}`,
+      title: `${displayTitle} • ${authorName}`,
       description: excerpt,
       siteName: 'PoetByte',
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${poem.title} • ${authorName}`,
+      title: `${displayTitle} • ${authorName}`,
       description: excerpt,
     },
   };

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import connectToDatabase from '@/lib/mongodb';
+import { requireAdminSession } from '@/lib/auth';
 import Poem from '@/models/Poem';
 
 // Add export for static generation compatibility
@@ -18,6 +20,9 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const { unauthorizedResponse } = await requireAdminSession();
+    if (unauthorizedResponse) return unauthorizedResponse;
+
     const { title, content, author, type } = await request.json();
     
     if (!content) {
@@ -44,6 +49,7 @@ export async function POST(request: NextRequest) {
     
     const poem = new Poem(poemData);
     await poem.save();
+    revalidatePath('/');
     
     return NextResponse.json(poem, { status: 201 });
   } catch (error) {

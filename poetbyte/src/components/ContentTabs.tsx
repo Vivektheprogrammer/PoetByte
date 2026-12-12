@@ -3,18 +3,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import PoemCard from '@/components/PoemCard';
 import PoemModal from '@/components/PoemModal';
+import type { Poem } from '@/types/poem';
 import { FaBookOpen, FaQuoteLeft, FaMagnifyingGlass, FaScroll, FaShuffle } from 'react-icons/fa6';
 import { motion, AnimatePresence } from 'framer-motion';
-
-interface Poem {
-  _id: string;
-  title: string;
-  content: string;
-  author: string;
-  type: 'poem' | 'quote';
-  createdAt: string;
-  likes: number;
-}
 
 interface ContentTabsProps {
   initialPoems: Poem[];
@@ -28,7 +19,12 @@ export default function ContentTabs({ initialPoems }: ContentTabsProps) {
   const [isRandomModalOpen, setIsRandomModalOpen] = useState(false);
 
   useEffect(() => {
+    setPoems(initialPoems);
+  }, [initialPoems]);
+
+  useEffect(() => {
     const fetchPoems = async () => {
+      if (document.visibilityState !== 'visible') return;
       try {
         const res = await fetch('/api/poems');
         if (res.ok) {
@@ -40,9 +36,19 @@ export default function ContentTabs({ initialPoems }: ContentTabsProps) {
       }
     };
 
-    fetchPoems();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchPoems();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     const interval = setInterval(fetchPoems, 30000);
-    return () => clearInterval(interval);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
 
   const filteredPoems = useMemo(() => {

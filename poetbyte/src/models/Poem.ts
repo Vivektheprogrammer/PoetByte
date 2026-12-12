@@ -18,6 +18,8 @@ const PoemSchema = new Schema<IPoemDocument>({
   likes: { type: Number, default: 0 }
 });
 
+PoemSchema.index({ title: 'text', content: 'text', author: 'text' });
+
 // Check if the model exists before creating a new one
 const Poem: Model<IPoemDocument> = mongoose.models.Poem as Model<IPoemDocument> || 
   mongoose.model<IPoemDocument>('Poem', PoemSchema);

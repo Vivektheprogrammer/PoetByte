@@ -1,38 +1,53 @@
 import { NextRequest, NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import connectToDatabase from '@/lib/mongodb';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import Poem from '@/models/Poem';
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    if (!checkRateLimit(`like:${ip}`, 30, 60_000)) {
+      return NextResponse.json({ error: 'Too many requests. Please try again shortly.' }, { status: 429 });
+    }
+
     const { poemId, action } = await request.json();
-    
-    if (!poemId) {
-      return NextResponse.json({ error: 'Poem ID is required' }, { status: 400 });
+
+    if (!poemId || !mongoose.Types.ObjectId.isValid(poemId)) {
+      return NextResponse.json({ error: 'Valid poem ID is required' }, { status: 400 });
     }
-    
+
+    if (action !== 'like' && action !== 'unlike') {
+      return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+    }
+
     await connectToDatabase();
-    
-    // Find the poem
-    const poem = await Poem.findById(poemId);
-    
-    if (!poem) {
-      return NextResponse.json({ error: 'Poem not found' }, { status: 404 });
-    }
-    
-    // Update like count based on action
+
     if (action === 'like') {
-      // Increment likes (or initialize if doesn't exist)
-      poem.likes = (poem.likes || 0) + 1;
-    } else if (action === 'unlike') {
-      // Decrement likes, but don't go below 0
-      poem.likes = Math.max((poem.likes || 0) - 1, 0);
+      const updated = await Poem.findByIdAndUpdate(
+        poemId,
+        { $inc: { likes: 1 } },
+        { new: true }
+      );
+      if (!updated) {
+        return NextResponse.json({ error: 'Poem not found' }, { status: 404 });
+      }
+    } else {
+      const updated = await Poem.findOneAndUpdate(
+        { _id: poemId, likes: { $gt: 0 } },
+        { $inc: { likes: -1 } },
+        { new: true }
+      );
+      if (!updated) {
+        const exists = await Poem.exists({ _id: poemId });
+        if (!exists) {
+          return NextResponse.json({ error: 'Poem not found' }, { status: 404 });
+        }
+      }
     }
-    
-    await poem.save();
-    
+
     // Don't return the like count to frontend
     return NextResponse.json({ success: true });
-    
   } catch (error) {
     console.error('Error handling like:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

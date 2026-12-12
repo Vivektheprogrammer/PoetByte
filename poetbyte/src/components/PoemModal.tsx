@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import FeedbackForm from './FeedbackForm';
+import AmbientMusicPlayer from './AmbientMusicPlayer';
 import {
   FaXmark,
   FaQuoteLeft,
@@ -222,7 +223,7 @@ export default function PoemModal({ poem, isOpen, onClose }: PoemModalProps) {
 
           {/* 3D Book & Grimoire Chamber */}
           <motion.div
-            className="relative w-full max-w-4xl max-h-[94vh] flex flex-col rounded-3xl overflow-hidden bg-[#160e0a] border-2 border-[#dfa84a]/40 shadow-[0_20px_70px_rgba(0,0,0,0.8),0_0_40px_rgba(223,168,74,0.15)] z-10"
+            className="relative w-full max-w-4xl max-h-[92dvh] flex flex-col rounded-3xl overflow-hidden bg-[#160e0a] border-2 border-[#dfa84a]/40 shadow-[0_20px_70px_rgba(0,0,0,0.8),0_0_40px_rgba(223,168,74,0.15)] z-10"
             initial={{ scale: 0.9, opacity: 0, y: 30 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 30 }}
@@ -235,18 +236,23 @@ export default function PoemModal({ poem, isOpen, onClose }: PoemModalProps) {
             </div>
 
             {/* Top Toolbar: Leather Header */}
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-[#dfa84a]/25 bg-[#120b08] text-[#dfa84a] gap-2">
-              <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-[#2c1a11] border border-[#dfa84a]/30 text-[11px] sm:text-xs font-serif font-bold uppercase tracking-wider text-[#f9e29d]">
+            <div className="shrink-0 relative z-40 flex items-center justify-between px-3 sm:px-6 py-2.5 sm:py-3 border-b border-[#dfa84a]/25 bg-[#120b08] text-[#dfa84a] gap-2">
+              <div className="flex-1 flex items-center gap-1.5 sm:gap-3 min-w-0">
+                <span
+                  className={`${
+                    isQuote ? 'inline-flex' : 'hidden sm:inline-flex'
+                  } items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-1 rounded-full bg-[#2c1a11] border border-[#dfa84a]/30 text-[11px] sm:text-xs font-serif font-bold uppercase tracking-wider text-[#f9e29d] shrink-0`}
+                  title={isQuote ? 'Quote' : 'Book Reader'}
+                >
                   {isQuote ? <FaQuoteLeft size={10} /> : <FaBookOpen size={11} />}
                   <span>{isQuote ? 'Quote' : 'Book Reader'}</span>
                 </span>
 
                 {!isQuote && (
-                  <div className="flex items-center gap-1 bg-[#1d120c] p-0.5 sm:p-1 rounded-lg border border-[#dfa84a]/20">
+                  <div className="flex items-center gap-0.5 sm:gap-1 bg-[#1d120c] p-0.5 sm:p-1 rounded-lg border border-[#dfa84a]/20 shrink-0">
                     <button
                       onClick={() => setViewMode('grimoire')}
-                      className={`px-2 sm:px-2.5 py-0.5 rounded text-[10px] sm:text-xs font-serif font-semibold transition-all ${
+                      className={`px-2 sm:px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-xs font-serif font-semibold whitespace-nowrap transition-all ${
                         viewMode === 'grimoire' ? 'bg-[#dfa84a] text-[#1a1007]' : 'text-[#b8a690] hover:text-[#f9e29d]'
                       }`}
                     >
@@ -254,7 +260,7 @@ export default function PoemModal({ poem, isOpen, onClose }: PoemModalProps) {
                     </button>
                     <button
                       onClick={() => setViewMode('scroll')}
-                      className={`px-2 sm:px-2.5 py-0.5 rounded text-[10px] sm:text-xs font-serif font-semibold transition-all ${
+                      className={`px-2 sm:px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-xs font-serif font-semibold whitespace-nowrap transition-all ${
                         viewMode === 'scroll' ? 'bg-[#dfa84a] text-[#1a1007]' : 'text-[#b8a690] hover:text-[#f9e29d]'
                       }`}
                     >
@@ -262,6 +268,8 @@ export default function PoemModal({ poem, isOpen, onClose }: PoemModalProps) {
                     </button>
                   </div>
                 )}
+
+                <AmbientMusicPlayer active={isOpen} poemId={poem?._id} />
               </div>
 
               <button
@@ -274,7 +282,7 @@ export default function PoemModal({ poem, isOpen, onClose }: PoemModalProps) {
             </div>
 
             {/* Grimoire Reader Chamber */}
-            <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 space-y-5">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-6 md:p-8 space-y-5">
               
               {isQuote ? (
                 /* Quote Parchment Display */

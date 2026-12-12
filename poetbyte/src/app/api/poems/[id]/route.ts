@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import connectToDatabase from '@/lib/mongodb';
+import { requireAdminSession } from '@/lib/auth';
 import Poem from '@/models/Poem';
 import mongoose from 'mongoose';
 
@@ -37,6 +39,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const { unauthorizedResponse } = await requireAdminSession();
+  if (unauthorizedResponse) return unauthorizedResponse;
+
   const params = 'then' in context.params ? await context.params : context.params;
   try {
     const { id } = params;
@@ -62,6 +67,8 @@ export async function PATCH(
       return NextResponse.json({ error: 'Poem not found' }, { status: 404 });
     }
 
+    revalidatePath('/');
+    revalidatePath(`/poems/${id}`);
     return NextResponse.json(poem);
   } catch (error) {
     return NextResponse.json({ error: 'Failed to update poem' }, { status: 500 });
@@ -72,6 +79,9 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const { unauthorizedResponse } = await requireAdminSession();
+  if (unauthorizedResponse) return unauthorizedResponse;
+
   const params = 'then' in context.params ? await context.params : context.params;
   try {
     const { id } = params;
@@ -87,6 +97,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'Poem not found' }, { status: 404 });
     }
 
+    revalidatePath('/');
+    revalidatePath(`/poems/${id}`);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting poem:', error);

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import FeedbackForm from '@/components/FeedbackForm';
+import AmbientMusicPlayer from '@/components/AmbientMusicPlayer';
 import {
   FaArrowLeft,
   FaBookOpen,
@@ -167,6 +168,7 @@ export default function PoemDetailView({ poem, relatedPoems = [] }: PoemDetailVi
 
           {/* Action Toolbar */}
           <div className="flex items-center gap-3">
+            <AmbientMusicPlayer active={true} poemId={poem?._id} />
             {/* Wax Seal Stamp Action Button */}
             <motion.button
               type="button"
