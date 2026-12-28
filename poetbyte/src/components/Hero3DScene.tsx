@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 export default function Hero3DScene() {
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
 
   useEffect(() => {
     if (!canvasContainerRef.current) return;
@@ -23,7 +24,13 @@ export default function Hero3DScene() {
     camera.position.set(0, -0.05, isMobile ? 4.35 : 4.55);
     camera.lookAt(0, -0.05, 0);
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -731,8 +738,26 @@ export default function Hero3DScene() {
               {/* Three.js Canvas Container */}
               <div
                 ref={canvasContainerRef}
-                className="w-full h-full relative z-10 cursor-grab active:cursor-grabbing"
+                className={webglFailed ? 'hidden' : 'w-full h-full relative z-10 cursor-grab active:cursor-grabbing'}
               />
+
+              {/* Static page shown when WebGL is unavailable */}
+              {webglFailed && (
+                <div className="relative z-10 w-[78%] rounded-md border-4 border-[#b4823c]/75 bg-[#f4ebd4] px-4 py-8 text-center font-serif font-bold italic text-[#160d07] shadow-2xl">
+                  <p className="text-base sm:text-lg leading-relaxed">
+                    Writing is an art
+                    <br />
+                    where the soul finds its voice,
+                    <br />
+                    turning unspoken emotions
+                    <br />
+                    into words and silent thoughts
+                    <br />
+                    into poetry.
+                  </p>
+                  <p className="mt-5 text-xl sm:text-2xl text-[#8b1014]">— Vivek R</p>
+                </div>
+              )}
             </div>
           </motion.div>
 
